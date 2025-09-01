@@ -10,10 +10,9 @@ Follow these steps to get the add-on installed on your system:
 
 ## WARNING
 
-The risk of complete loss is possible. Prior to starting this add-on, ensure a copy
-of your Home Assistant configuration files exists in the Github repository. Otherwise, 
-your local machine configuration folder will be overwritten with an empty configuration 
-folder and you will need to restore from a backup.
+The risk of complete loss is possible. Prior to starting this add-on, ensure a copy of your Home Assistant configuration files exists in the Github repository. Otherwise, your local machine configuration folder could be overwritten with an empty configuration folder and you will need to restore from a backup.
+
+To help limit this risk, the add-on will automatically abort if your GitHub repository is empty. This does not guarantee safety—if your repository is missing files or is misconfigured, loss is still possible. Always verify your repository contains a complete, up-to-date copy of your configuration before starting the add-on.
 
 ## How to use
 
@@ -63,7 +62,12 @@ deployment_key:
   - HgXRyIqIXHYk2+5w+N2eunURIBqCI9uWYK/r81TMR6V84R+XhtvM
   - "-----END RSA PRIVATE KEY-----"
 deployment_key_protocol: rsa
+max_backups: 10
 ```
+
+### Backups
+
+Backups are stored in `/backup` as `config-<date>-<short SHA>`. The number of backups kept is controlled by `max_backups`. Set `max_backups: -1` to keep all backups.
 
 ### Option: `git_remote` (required)
 

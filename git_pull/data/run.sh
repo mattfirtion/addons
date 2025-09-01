@@ -42,12 +42,43 @@ function add-ssh-key {
 }
 
 function git-clone {
-    # create backup
-    BACKUP_LOCATION="/tmp/config-$(date +%Y-%m-%d_%H-%M-%S)"
-    bashio::log.info "[Info] Backup configuration to $BACKUP_LOCATION"
+    # create backup with short SHA
+    if [ -d /config/.git ]; then
+        CURRENT_SHA=$(git -C /config rev-parse --short HEAD 2>/dev/null)
+    else
+        CURRENT_SHA="none"
+    fi
+    BACKUP_LOCATION="/backup/config-$(date +%Y-%m-%d_%H-%M-%S)-${CURRENT_SHA}"
+    bashio::log.info "[Backup] Configuration saved to: $BACKUP_LOCATION"
 
     mkdir "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Creation of backup directory failed"
     cp -rf /config/* "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Copy files to backup directory failed"
+
+    # Remove old backups, keep only max_backups (if not -1)
+    MAX_BACKUPS=$(bashio::config 'max_backups')
+    BACKUP_DIR="/backup"
+    BACKUP_PREFIX="config-"
+    if [ "$MAX_BACKUPS" -ge 0 ]; then
+        ls -1t ${BACKUP_DIR}/${BACKUP_PREFIX}* 2>/dev/null | tail -n +$((MAX_BACKUPS+1)) | xargs -r rm -rf
+    fi
+
+    # Check if configuration.yaml exists and is not empty in remote repository before destructive actions
+    bashio::log.info "[Info] Checking if remote repository contains a non-empty configuration.yaml..."
+    TMP_CLONE_DIR="/tmp/git_pull_config_check"
+    rm -rf "$TMP_CLONE_DIR"
+    git clone --depth 1 "$REPOSITORY" "$TMP_CLONE_DIR" 2>/dev/null
+    CONFIG_FILE="$TMP_CLONE_DIR/configuration.yaml"
+    if [ ! -f "$CONFIG_FILE" ]; then
+    bashio::log.error "[Error] Remote repository does not contain configuration.yaml. Aborting to prevent loss of local configuration."
+        rm -rf "$TMP_CLONE_DIR"
+        exit 1
+    fi
+    if [ ! -s "$CONFIG_FILE" ]; then
+    bashio::log.error "[Error] Remote configuration.yaml is empty. Aborting to prevent loss of local configuration."
+        rm -rf "$TMP_CLONE_DIR"
+        exit 1
+    fi
+    rm -rf "$TMP_CLONE_DIR"
 
     # remove config folder content
     rm -rf /config/{,.[!.],..?}* || bashio::exit.nok "[Error] Clearing /config failed"
