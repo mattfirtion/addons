@@ -53,7 +53,7 @@ function git-clone {
 
     mkdir "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Creation of backup directory failed"
     cp -rf /config/* "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Copy files to backup directory failed"
-    
+
     # Remove old backups, keep only max_backups (if not -1)
     MAX_BACKUPS=$(bashio::config 'max_backups')
     BACKUP_DIR="/backup"
@@ -61,6 +61,24 @@ function git-clone {
     if [ "$MAX_BACKUPS" -ge 0 ]; then
         ls -1t ${BACKUP_DIR}/${BACKUP_PREFIX}* 2>/dev/null | tail -n +$((MAX_BACKUPS+1)) | xargs -r rm -rf
     fi
+
+    # Check if configuration.yaml exists and is not empty in remote repository before destructive actions
+    bashio::log.info "[Info] Checking if remote repository contains a non-empty configuration.yaml..."
+    TMP_CLONE_DIR="/tmp/git_pull_config_check"
+    rm -rf "$TMP_CLONE_DIR"
+    git clone --depth 1 "$REPOSITORY" "$TMP_CLONE_DIR" 2>/dev/null
+    CONFIG_FILE="$TMP_CLONE_DIR/configuration.yaml"
+    if [ ! -f "$CONFIG_FILE" ]; then
+    bashio::log.error "[Error] Remote repository does not contain configuration.yaml. Aborting to prevent loss of local configuration."
+        rm -rf "$TMP_CLONE_DIR"
+        exit 1
+    fi
+    if [ ! -s "$CONFIG_FILE" ]; then
+    bashio::log.error "[Error] Remote configuration.yaml is empty. Aborting to prevent loss of local configuration."
+        rm -rf "$TMP_CLONE_DIR"
+        exit 1
+    fi
+    rm -rf "$TMP_CLONE_DIR"
 
     # remove config folder content
     rm -rf /config/{,.[!.],..?}* || bashio::exit.nok "[Error] Clearing /config failed"
