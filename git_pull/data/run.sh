@@ -49,11 +49,18 @@ function git-clone {
         CURRENT_SHA="none"
     fi
     BACKUP_LOCATION="/backup/config-$(date +%Y-%m-%d_%H-%M-%S)-${CURRENT_SHA}"
-    bashio::log.info "[Info] Backup configuration to $BACKUP_LOCATION"
+    bashio::log.info "[Backup] Configuration saved to: $BACKUP_LOCATION"
 
     mkdir "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Creation of backup directory failed"
     cp -rf /config/* "${BACKUP_LOCATION}" || bashio::exit.nok "[Error] Copy files to backup directory failed"
-    # ...existing code...
+    
+    # Remove old backups, keep only max_backups (if not -1)
+    MAX_BACKUPS=$(bashio::config 'max_backups')
+    BACKUP_DIR="/backup"
+    BACKUP_PREFIX="config-"
+    if [ "$MAX_BACKUPS" -ge 0 ]; then
+        ls -1t ${BACKUP_DIR}/${BACKUP_PREFIX}* 2>/dev/null | tail -n +$((MAX_BACKUPS+1)) | xargs -r rm -rf
+    fi
 
     # remove config folder content
     rm -rf /config/{,.[!.],..?}* || bashio::exit.nok "[Error] Clearing /config failed"

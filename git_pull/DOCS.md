@@ -63,7 +63,12 @@ deployment_key:
   - HgXRyIqIXHYk2+5w+N2eunURIBqCI9uWYK/r81TMR6V84R+XhtvM
   - "-----END RSA PRIVATE KEY-----"
 deployment_key_protocol: rsa
+max_backups: 10
 ```
+
+### Backups
+
+Backups are stored in `/backup` as `config-<date>-<short SHA>`. The number of backups kept is controlled by `max_backups`. Set `max_backups: -1` to keep all backups.
 
 ### Option: `git_remote` (required)
 
